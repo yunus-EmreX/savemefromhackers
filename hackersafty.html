@@ -1,0 +1,1658 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Hacker Safety AD — Pro Security Dashboard</title>
+  <style>
+    :root{
+      --bg0:#070b16;
+      --bg1:#0b1631;
+      --bg2:#0b1f3d;
+
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.10);
+      --line: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.90);
+      --muted: rgba(255,255,255,.62);
+
+      --good: rgba(34,197,94,.92);
+      --info: rgba(59,130,246,.92);
+      --warn: rgba(245,158,11,.92);
+      --bad: rgba(239,68,68,.92);
+
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --shadow2: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --radius2: 14px;
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(59,130,246,.16), transparent 55%),
+        radial-gradient(900px 520px at 85% 0%, rgba(245,158,11,.12), transparent 60%),
+        radial-gradient(900px 620px at 70% 90%, rgba(34,197,94,.10), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1) 40%, var(--bg2));
+      overflow-x:hidden;
+    }
+
+    /* Layout */
+    .app{
+      display:grid;
+      grid-template-columns: 280px 1fr;
+      min-height:100vh;
+    }
+    @media (max-width: 1020px){
+      .app{grid-template-columns: 1fr}
+      .sidebar{position:sticky; top:0; z-index:10}
+    }
+
+    /* Sidebar */
+    .sidebar{
+      padding:18px 14px;
+      border-right:1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.25));
+      backdrop-filter: blur(10px);
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+      padding:12px 12px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      box-shadow: var(--shadow2);
+    }
+    .logo{
+      width:40px; height:40px; border-radius:14px;
+      background:
+        radial-gradient(14px 14px at 30% 30%, rgba(255,255,255,.65), transparent 70%),
+        linear-gradient(135deg, rgba(59,130,246,.95), rgba(34,197,94,.75));
+      position:relative;
+      overflow:hidden;
+      flex:0 0 auto;
+    }
+    .logo:after{
+      content:"";
+      position:absolute; inset:-50%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+      transform: rotate(25deg);
+      animation: shine 4.5s linear infinite;
+    }
+    @keyframes shine{
+      0%{transform:translateX(-55%) rotate(25deg)}
+      100%{transform:translateX(55%) rotate(25deg)}
+    }
+    .brand h1{margin:0; font-size:13px; letter-spacing:.6px; text-transform:uppercase}
+    .brand p{margin:4px 0 0; font-size:12px; color:var(--muted)}
+
+    .nav{
+      margin-top:14px;
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .navbtn{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      cursor:pointer;
+      transition: transform .12s ease, background .2s ease;
+      user-select:none;
+    }
+    .navbtn:hover{transform: translateY(-1px); background: rgba(255,255,255,.07)}
+    .navbtn:active{transform: translateY(0px)}
+    .navbtn .l{display:flex; align-items:center; gap:10px}
+    .ico{
+      width:28px; height:28px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      display:grid; place-items:center;
+      font-size:13px;
+      color: rgba(255,255,255,.80);
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:7px;
+      padding:6px 9px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:12px;
+      color: rgba(255,255,255,.84);
+      white-space:nowrap;
+    }
+    .dot{width:9px; height:9px; border-radius:50%}
+    .dot.good{background:var(--good)}
+    .dot.info{background:var(--info)}
+    .dot.warn{background:var(--warn)}
+    .dot.bad{background:var(--bad)}
+    .mono{font-family:var(--mono)}
+
+    .sidecard{
+      margin-top:12px;
+      padding:12px 12px;
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      box-shadow: var(--shadow2);
+    }
+    .sidecard .row{display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .sidecard .t{font-size:12px; color:var(--muted)}
+    .sidecard .v{font-size:12px}
+    .sidecard .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+
+    .btn{
+      cursor:pointer;
+      border:1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      color:rgba(255,255,255,.92);
+      padding:9px 11px;
+      border-radius:12px;
+      font-weight:700;
+      font-size:12px;
+      transition: transform .12s ease, background .2s ease;
+      box-shadow: var(--shadow2);
+    }
+    .btn:hover{transform: translateY(-1px)}
+    .btn:active{transform: translateY(0px)}
+    .btn.ghost{background: rgba(255,255,255,.05)}
+    .btn.danger{border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.12)}
+
+    /* Main */
+    .main{
+      padding:18px 18px 44px;
+    }
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      margin-bottom:12px;
+    }
+    .status{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      box-shadow: var(--shadow2);
+      color: var(--muted);
+      font-size:12px;
+    }
+    .searchrow{
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    }
+    .input{
+      min-width:260px;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.22);
+      color: rgba(255,255,255,.92);
+      outline:none;
+      font-size:13px;
+    }
+    .input::placeholder{color: rgba(255,255,255,.38)}
+
+    /* Dashboard grid */
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap:12px;
+      align-items:stretch;
+    }
+    @media (max-width: 1200px){
+      .grid{grid-template-columns: 1fr 1fr}
+    }
+    @media (max-width: 840px){
+      .grid{grid-template-columns: 1fr}
+    }
+
+    .card{
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position:relative;
+    }
+    .card .hd{
+      padding:14px 14px 10px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.10);
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    }
+    .card .title{
+      margin:0;
+      font-size:12px;
+      letter-spacing:.55px;
+      text-transform:uppercase;
+      color: rgba(255,255,255,.92);
+    }
+    .card .sub{
+      margin-top:6px;
+      font-size:12px;
+      line-height:1.35;
+      color: var(--muted);
+    }
+    .card .body{padding:12px 14px 14px}
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 1200px){
+      .kpis{grid-template-columns: repeat(2,1fr)}
+    }
+    .kpi{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.16);
+      border-radius: var(--radius2);
+      padding:12px;
+      min-height:90px;
+      display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .kpi .label{font-size:12px; color: var(--muted)}
+    .kpi .value{font-size:22px; font-weight:900; letter-spacing:.2px}
+    .kpi .hint{font-size:12px; color: var(--muted)}
+
+    /* Upload panels */
+    .uploadgrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width: 900px){ .uploadgrid{grid-template-columns:1fr} }
+
+    .drop{
+      border:1px dashed rgba(255,255,255,.18);
+      border-radius: var(--radius);
+      background: rgba(0,0,0,.14);
+      padding:12px;
+    }
+    .drop .row{display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap}
+    .small{font-size:12px; color: var(--muted); line-height:1.45}
+    input[type=file]{
+      width:100%;
+      margin-top:10px;
+      padding:12px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.22);
+      color: rgba(255,255,255,.85);
+    }
+    textarea{
+      width:100%;
+      margin-top:10px;
+      resize: vertical;
+    }
+
+    /* Tables */
+    .split{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 1100px){ .split{grid-template-columns:1fr} }
+
+    .tablewrap{
+      max-height: 430px;
+      overflow:auto;
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.14);
+    }
+    table{
+      width:100%;
+      border-collapse: collapse;
+    }
+    thead th{
+      position:sticky; top:0;
+      background: rgba(255,255,255,.06);
+      border-bottom:1px solid rgba(255,255,255,.08);
+      padding:10px;
+      font-size:12px;
+      text-align:left;
+      color: rgba(255,255,255,.82);
+    }
+    tbody td{
+      border-bottom:1px solid rgba(255,255,255,.06);
+      padding:10px;
+      font-size:12px;
+      vertical-align:top;
+      color: rgba(255,255,255,.88);
+    }
+    tbody tr:hover td{background: rgba(255,255,255,.04)}
+    .sev{
+      display:inline-flex; align-items:center; gap:7px;
+      padding:6px 9px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:12px;
+      color: rgba(255,255,255,.84);
+      white-space:nowrap;
+    }
+    .sev.good{border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.12)}
+    .sev.info{border-color: rgba(59,130,246,.35); background: rgba(59,130,246,.12)}
+    .sev.warn{border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.12)}
+    .sev.bad{border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.12)}
+
+    /* Alerts list */
+    .alerts{
+      display:flex; flex-direction:column; gap:10px;
+      max-height: 430px;
+      overflow:auto;
+      padding: 0 2px 0 0;
+    }
+    .alert{
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.16);
+      border-radius: var(--radius);
+      padding:12px;
+      display:flex; gap:10px; align-items:flex-start;
+    }
+    .alert h4{margin:0; font-size:12px; letter-spacing:.2px}
+    .alert p{margin:6px 0 0; font-size:12px; color: var(--muted); line-height:1.45}
+    .alert .bar{width:10px; height:10px; border-radius:50%; margin-top:4px}
+
+    /* Charts */
+    .chartrow{
+      display:grid;
+      grid-template-columns: 1.2fr .9fr .9fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    @media (max-width: 1200px){ .chartrow{grid-template-columns: 1fr 1fr} }
+    @media (max-width: 820px){ .chartrow{grid-template-columns: 1fr} }
+
+    .canvaswrap{
+      display:flex; align-items:center; justify-content:center;
+      padding:10px;
+    }
+    canvas{width:100%; height:180px; border-radius: 14px; background: rgba(0,0,0,.12); border:1px solid rgba(255,255,255,.08)}
+
+    /* Drawer (Device detail) */
+    .drawer{
+      position:fixed;
+      top:0; right:0;
+      width: 420px;
+      max-width: calc(100vw - 30px);
+      height:100vh;
+      background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.65));
+      backdrop-filter: blur(12px);
+      border-left:1px solid rgba(255,255,255,.10);
+      box-shadow: var(--shadow);
+      transform: translateX(110%);
+      transition: transform .18s ease;
+      z-index: 50;
+      padding: 14px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .drawer.open{transform: translateX(0)}
+    .drawer .hdr{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+      padding:12px;
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+    }
+    .drawer .hdr h3{margin:0; font-size:13px; letter-spacing:.45px; text-transform:uppercase}
+    .drawer .hdr .m{margin-top:6px; font-size:12px; color:var(--muted); line-height:1.35}
+    .drawer .content{
+      flex:1;
+      overflow:auto;
+      padding:12px;
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(0,0,0,.18);
+    }
+    .kv{
+      display:grid;
+      grid-template-columns: 120px 1fr;
+      gap:8px 10px;
+      font-size:12px;
+      padding:6px 0;
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .kv .k{color:var(--muted)}
+    .tagbox{
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin-top:10px;
+    }
+    .tag{
+      display:inline-flex; align-items:center; gap:7px;
+      padding:6px 9px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size:12px;
+      color: rgba(255,255,255,.86);
+    }
+    .tag .x{
+      cursor:pointer;
+      padding:0 6px;
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+    }
+
+    .footnote{
+      margin-top:12px;
+      font-size:12px;
+      color: var(--muted);
+      line-height:1.55;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <h1>Hacker Safety AD</h1>
+        <p>Pro Security Dashboard</p>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="navbtn" id="navDashboard">
+        <div class="l"><div class="ico">📊</div><div>
+          <div style="font-weight:800;font-size:12px">Dashboard</div>
+          <div style="font-size:12px;color:var(--muted)">Özet, risk, grafikler</div>
+        </div></div>
+        <span class="pill mono" id="stamp">—</span>
+      </div>
+
+      <div class="navbtn" id="navData">
+        <div class="l"><div class="ico">📥</div><div>
+          <div style="font-weight:800;font-size:12px">Veri</div>
+          <div style="font-size:12px;color:var(--muted)">DHCP + Syslog yükle</div>
+        </div></div>
+        <span class="pill mono" id="dataHint">0</span>
+      </div>
+
+      <div class="navbtn" id="navBaseline">
+        <div class="l"><div class="ico">🧾</div><div>
+          <div style="font-weight:800;font-size:12px">Baseline</div>
+          <div style="font-size:12px;color:var(--muted)">Yeni cihaz karşılaştır</div>
+        </div></div>
+        <span class="pill" id="baselinePill"><span class="dot info"></span>Yok</span>
+      </div>
+
+      <div class="navbtn" id="navTips">
+        <div class="l"><div class="ico">🛡️</div><div>
+          <div style="font-weight:800;font-size:12px">Hardening</div>
+          <div style="font-size:12px;color:var(--muted)">Savunma önerileri</div>
+        </div></div>
+        <span class="pill"><span class="dot good"></span>Öneri</span>
+      </div>
+    </div>
+
+    <div class="sidecard">
+      <div class="row">
+        <div class="t">Durum</div>
+        <div class="pill" id="statusPill"><span class="dot info" id="statusDot"></span><span id="statusText">Hazır</span></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="t">Risk Bandı</div>
+        <div class="v" id="riskBand">—</div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="t">Cihaz / Olay</div>
+        <div class="v"><span class="mono" id="sideCounts">0 / 0</span></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="btnDemo">Demo</button>
+        <button class="btn" id="btnAnalyze">Analiz Et</button>
+        <button class="btn ghost" id="btnExport">JSON Export</button>
+        <button class="btn danger" id="btnReset">Sıfırla</button>
+      </div>
+      <div class="footnote">
+        Sniffing yok. Panel, router logları ve cihaz envanteri üzerinden <b>aktif saldırı belirtileri</b> ve <b>beklenmedik değişimleri</b> yakalar.
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="status">
+        <span class="dot info" id="topDot"></span>
+        <span id="topStatus">Veri yükleyin (DHCP + log).</span>
+      </div>
+      <div class="searchrow">
+        <input class="input" id="q" placeholder="Ara: MAC, IP, hostname, 'deauth', 'auth fail'..." />
+        <button class="btn" id="btnSaveBaseline">Baseline Kaydet</button>
+        <button class="btn ghost" id="btnClearBaseline">Baseline Sil</button>
+      </div>
+    </div>
+
+    <!-- KPI row -->
+    <section class="card">
+      <div class="hd">
+        <div>
+          <h3 class="title">Genel Durum</h3>
+          <div class="sub">Risk skoru + cihaz envanteri + olay anormallikleri. (Log tabanlı, savunma amaçlı.)</div>
+        </div>
+        <div class="pill mono" id="lastRun">—</div>
+      </div>
+      <div class="body">
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Risk Skoru</div>
+            <div class="value" id="kpiRisk">0</div>
+            <div class="hint" id="kpiRiskHint">Düşük</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Cihaz Sayısı</div>
+            <div class="value" id="kpiDevices">0</div>
+            <div class="hint" id="kpiDevicesHint">Envanter</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Şüpheli Olay</div>
+            <div class="value" id="kpiEvents">0</div>
+            <div class="hint" id="kpiEventsHint">Log eşleşmesi</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Yeni Cihaz</div>
+            <div class="value" id="kpiNew">0</div>
+            <div class="hint" id="kpiNewHint">Baseline’e göre</div>
+          </div>
+        </div>
+
+        <!-- charts -->
+        <div class="chartrow">
+          <div class="card" style="box-shadow:none; border-color: rgba(255,255,255,.08)">
+            <div class="hd">
+              <div>
+                <h3 class="title">Risk Göstergesi</h3>
+                <div class="sub">Skor + bant. (0–100)</div>
+              </div>
+              <div class="pill" id="riskPill"><span class="dot info" id="riskDot"></span><span id="riskLabel">—</span></div>
+            </div>
+            <div class="body canvaswrap">
+              <canvas id="cGauge" width="520" height="220"></canvas>
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none; border-color: rgba(255,255,255,.08)">
+            <div class="hd">
+              <div>
+                <h3 class="title">Olay Şiddeti</h3>
+                <div class="sub">Bilgi / Uyarı / Kritik dağılımı</div>
+              </div>
+              <div class="pill mono" id="sevCounts">—</div>
+            </div>
+            <div class="body canvaswrap">
+              <canvas id="cBars" width="520" height="220"></canvas>
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none; border-color: rgba(255,255,255,.08)">
+            <div class="hd">
+              <div>
+                <h3 class="title">Aktivite Zamanı</h3>
+                <div class="sub">Log yoğunluğu (basit sparkline)</div>
+              </div>
+              <div class="pill mono" id="sparkHint">—</div>
+            </div>
+            <div class="body canvaswrap">
+              <canvas id="cSpark" width="520" height="220"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Data upload -->
+    <section class="card" style="margin-top:12px">
+      <div class="hd">
+        <div>
+          <h3 class="title">Veri Girişi</h3>
+          <div class="sub">DHCP/Cihaz listesi (CSV/TXT) ve Syslog/Event log (TXT/LOG). Kolonlar esnektir.</div>
+        </div>
+        <div class="pill mono" id="ioHint">—</div>
+      </div>
+      <div class="body">
+        <div class="uploadgrid">
+          <div class="drop">
+            <div class="row">
+              <div>
+                <div class="pill"><span class="dot info"></span> DHCP / Connected Devices</div>
+                <div class="small">Önerilen kolonlar: <span class="mono">hostname, ip, mac, lastSeen</span> (farklı isimler de olur).</div>
+              </div>
+              <div class="pill mono" id="dhcpHint">0 kayıt</div>
+            </div>
+            <input type="file" id="fileDhcp" accept=".csv,.txt" />
+            <div class="small">CSV ayıracı: virgül / noktalı virgül / tab otomatik algılanır.</div>
+          </div>
+
+          <div class="drop">
+            <div class="row">
+              <div>
+                <div class="pill"><span class="dot info"></span> Syslog / Event Log</div>
+                <div class="small">Dosya yükle veya yapıştır. Eşleşen anahtarlar: auth fail, deauth, disassoc, wps, arp spoof, dns hijack, scan…</div>
+              </div>
+              <div class="pill mono" id="logHint">0 satır</div>
+            </div>
+            <input type="file" id="fileLog" accept=".log,.txt" />
+            <textarea class="input mono" id="logPaste" rows="6" placeholder="Logları buraya yapıştırabilirsin..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tables -->
+    <section class="split">
+      <div class="card">
+        <div class="hd">
+          <div>
+            <h3 class="title">Cihaz Envanteri</h3>
+            <div class="sub">Satıra tıkla → detay paneli. MAC bazlı allowlist desteği.</div>
+          </div>
+          <div class="pill mono" id="invHint">—</div>
+        </div>
+        <div class="body" style="padding:0">
+          <div class="tablewrap">
+            <table id="tblDevices">
+              <thead>
+                <tr>
+                  <th>Hostname</th>
+                  <th>IP</th>
+                  <th>MAC</th>
+                  <th>Durum</th>
+                  <th>Not</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="hd">
+          <div>
+            <h3 class="title">Olaylar & Uyarılar</h3>
+            <div class="sub">Özet uyarılar + sayım. Filtre: üstteki arama kutusu.</div>
+          </div>
+          <div class="pill mono" id="evtHint">—</div>
+        </div>
+        <div class="body">
+          <div class="alerts" id="alerts"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tips -->
+    <section class="card" style="margin-top:12px">
+      <div class="hd">
+        <div>
+          <h3 class="title">Hardening Quick Wins</h3>
+          <div class="sub">Gerçek hayatta saldırı yüzeyini azaltan ayarlar.</div>
+        </div>
+        <div class="pill"><span class="dot good"></span>Öneriler</div>
+      </div>
+      <div class="body">
+        <div class="alerts">
+          <div class="alert">
+            <div class="bar" style="background:var(--good)"></div>
+            <div>
+              <h4>WPA3 (yoksa WPA2-AES) + uzun parola</h4>
+              <p>WEP/WPA kapalı. WPA2-TKIP kapalı. Parola ≥ 16 karakter, benzersiz.</p>
+            </div>
+          </div>
+          <div class="alert">
+            <div class="bar" style="background:var(--good)"></div>
+            <div>
+              <h4>WPS kapat</h4>
+              <p>WPS (PIN) çoğu senaryoda gereksiz risk. Kapat.</p>
+            </div>
+          </div>
+          <div class="alert">
+            <div class="bar" style="background:var(--info)"></div>
+            <div>
+              <h4>Misafir ağı / IoT ayrımı</h4>
+              <p>Ziyaretçi ve IoT’yi ayrı SSID/VLAN’de tut. LAN erişimini sınırla.</p>
+            </div>
+          </div>
+          <div class="alert">
+            <div class="bar" style="background:var(--info)"></div>
+            <div>
+              <h4>Router admin: güçlü şifre + güncel firmware</h4>
+              <p>Remote admin kapalı (veya VPN). UPnP ihtiyacın yoksa kapat.</p>
+            </div>
+          </div>
+          <div class="alert">
+            <div class="bar" style="background:var(--warn)"></div>
+            <div>
+              <h4>Deauth/disassoc artışı</h4>
+              <p>Parazit veya saldırı olabilir. Kanal değiştir, 5GHz/6GHz tercih et, logları kontrol et.</p>
+            </div>
+          </div>
+        </div>
+        <div class="footnote">
+          “Wireshark tespiti” gibi pasif dinleme senaryoları çoğunlukla <b>kesin</b> tespit edilemez. Bu dashboard pratik savunma sinyallerine odaklanır.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Drawer -->
+  <div class="drawer" id="drawer">
+    <div class="hdr">
+      <div style="min-width:0">
+        <h3 id="dTitle">Cihaz</h3>
+        <div class="m mono" id="dSubtitle">—</div>
+      </div>
+      <button class="btn ghost" id="dClose">Kapat</button>
+    </div>
+
+    <div class="content">
+      <div class="kv"><div class="k">Hostname</div><div class="v" id="dHost">—</div></div>
+      <div class="kv"><div class="k">IP</div><div class="v mono" id="dIp">—</div></div>
+      <div class="kv"><div class="k">MAC</div><div class="v mono" id="dMac">—</div></div>
+      <div class="kv"><div class="k">Last Seen</div><div class="v mono" id="dSeen">—</div></div>
+      <div class="kv"><div class="k">Vendor</div><div class="v" id="dVendor">—</div></div>
+      <div class="kv"><div class="k">Durum</div><div class="v" id="dStatus">—</div></div>
+
+      <div style="margin-top:10px; font-size:12px; color:var(--muted)">Not / Tag</div>
+      <input class="input" id="dNote" placeholder="Not ekle (ör. 'Benim telefon', 'TV'...)" />
+
+      <div class="tagbox" id="dTags"></div>
+
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" id="btnAllow">Allowlist'e Ekle</button>
+        <button class="btn ghost" id="btnUnallow">Allowlist'ten Çıkar</button>
+      </div>
+
+      <div class="footnote" style="margin-top:12px">
+        Allowlist MAC bazlıdır. Baseline ile birlikte kullanınca “yeni cihaz” uyarıları daha netleşir.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===========================
+   Hacker Safety AD — PRO
+   Sniffing yok. Savunma amaçlı:
+   - DHCP/connected devices listesi + syslog metni
+   - baseline + allowlist + risk heuristics
+   - modern UI + canvas chartlar
+=========================== */
+
+const $ = (s)=>document.querySelector(s);
+
+const LS = {
+  baseline: "hsad_baseline_v1",
+  allow: "hsad_allowlist_v1",
+  notes: "hsad_notes_v1"
+};
+
+const state = {
+  devices: [],
+  events: [],
+  logLines: [],
+  lastRisk: 0,
+  lastBand: {sev:"info", label:"—"},
+  baseline: loadBaseline(),
+  allow: loadAllowlist(),
+  notes: loadNotes(),
+  selectedMac: null
+};
+
+function nowStamp(){
+  const d = new Date();
+  return d.toLocaleString("tr-TR",{hour12:false});
+}
+
+function setStatus(sev, text){
+  $("#statusDot").className = "dot " + sev;
+  $("#topDot").className = "dot " + sev;
+  $("#statusText").textContent = text;
+  $("#topStatus").textContent = text;
+
+  $("#riskBand").textContent = state.lastBand.label;
+}
+
+function setPillBaseline(){
+  const has = !!(state.baseline && state.baseline.length);
+  $("#baselinePill").innerHTML = has
+    ? `<span class="dot good"></span>Kayıtlı`
+    : `<span class="dot info"></span>Yok`;
+}
+
+function updateSidebarHints(){
+  $("#dataHint").textContent = String(state.devices.length);
+  $("#sideCounts").textContent = `${state.devices.length} / ${state.events.length}`;
+  $("#stamp").textContent = new Date().toLocaleTimeString("tr-TR",{hour12:false});
+}
+
+/* ---------- Parsing ---------- */
+function detectSep(text){
+  // tab, ;, , — pick most frequent in first lines
+  const sample = text.split(/\r?\n/).slice(0,8).join("\n");
+  const counts = [
+    ["\t", (sample.match(/\t/g)||[]).length],
+    [";", (sample.match(/;/g)||[]).length],
+    [",", (sample.match(/,/g)||[]).length]
+  ].sort((a,b)=>b[1]-a[1]);
+  return counts[0][1] > 0 ? counts[0][0] : ",";
+}
+
+function parseCSV(text){
+  const sep = detectSep(text);
+  const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(!lines.length) return [];
+  const header = lines[0].split(sep).map(h=>h.trim().toLowerCase());
+  const rows = [];
+  for(let i=1;i<lines.length;i++){
+    const parts = lines[i].split(sep).map(x=>x.trim().replace(/^"|"$/g,""));
+    if(parts.length < 2) continue;
+    const obj = {};
+    for(let c=0;c<header.length;c++){
+      obj[header[c]] = parts[c] ?? "";
+    }
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function normMac(mac){
+  return (mac || "").trim().toLowerCase()
+    .replace(/[^0-9a-f]/g,"")
+    .match(/.{1,2}/g)?.join(":") || "";
+}
+
+function pick(row, ...keys){
+  for(const k of keys){
+    if(row[k] !== undefined && String(row[k]).trim() !== "") return String(row[k]).trim();
+  }
+  return "";
+}
+
+function mapDeviceRow(r){
+  // tolerant mapping for various router exports
+  const hostname = pick(r,"hostname","name","device","client","host","devicename","device name");
+  const ip = pick(r,"ip","ip_address","ip address","address","client ip","ipv4","lan ip");
+  const mac = normMac(pick(r,"mac","mac_address","mac address","hwaddr","client mac","physical address","bssid"));
+  const lastSeen = pick(r,"lastseen","last_seen","last seen","seen","active","lease_end","expiry","time","updated","uptime");
+  const vendor = pick(r,"vendor","manufacturer","oui","brand");
+  return {hostname: hostname||"—", ip: ip||"—", mac: mac||"—", lastSeen: lastSeen||"—", vendor: vendor||""};
+}
+
+function loadDhcpText(text){
+  const rows = parseCSV(text);
+  const devices = [];
+  for(const r of rows){
+    const d = mapDeviceRow(r);
+    if(d.mac==="—" && d.ip==="—" && d.hostname==="—") continue;
+    devices.push({
+      ...d,
+      status: "info",
+      note: "",
+      riskTags: [],
+      isAllowed: false,
+      isNew: false
+    });
+  }
+  // uniq by MAC, else ip+hostname
+  const seen = new Map();
+  for(const d of devices){
+    const key = (d.mac !== "—" && d.mac) ? d.mac : `${d.ip}|${d.hostname}`;
+    if(!seen.has(key)) seen.set(key, d);
+  }
+  state.devices = Array.from(seen.values());
+
+  // Apply notes & allowlist
+  for(const d of state.devices){
+    const mac = d.mac;
+    if(mac && mac !== "—"){
+      d.note = state.notes[mac]?.note || "";
+      d.riskTags = state.notes[mac]?.tags || [];
+      d.isAllowed = state.allow.includes(mac);
+    }
+  }
+
+  $("#dhcpHint").textContent = `${state.devices.length} kayıt`;
+  $("#ioHint").textContent = `DHCP: ${state.devices.length}, Log: ${state.logLines.length}`;
+  setStatus("info","DHCP listesi yüklendi. Log eklersen daha net analiz.");
+  $("#lastRun").textContent = "Yüklendi: " + nowStamp();
+  updateSidebarHints();
+  render();
+}
+
+function loadLogText(text){
+  const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  state.logLines = lines;
+  $("#logHint").textContent = `${lines.length} satır`;
+  $("#ioHint").textContent = `DHCP: ${state.devices.length}, Log: ${lines.length}`;
+  setStatus("info","Log yüklendi. 'Analiz Et' ile çalıştır.");
+  $("#lastRun").textContent = "Yüklendi: " + nowStamp();
+  updateSidebarHints();
+  render();
+}
+
+/* ---------- Baseline / Allow / Notes ---------- */
+function loadBaseline(){
+  try{ return JSON.parse(localStorage.getItem(LS.baseline) || "[]"); }catch{ return []; }
+}
+function saveBaseline(devs){
+  localStorage.setItem(LS.baseline, JSON.stringify(devs));
+  state.baseline = devs;
+  setPillBaseline();
+}
+function clearBaseline(){
+  localStorage.removeItem(LS.baseline);
+  state.baseline = [];
+  setPillBaseline();
+}
+function loadAllowlist(){
+  try{ return JSON.parse(localStorage.getItem(LS.allow) || "[]"); }catch{ return []; }
+}
+function saveAllowlist(list){
+  localStorage.setItem(LS.allow, JSON.stringify(list));
+  state.allow = list;
+}
+function loadNotes(){
+  try{ return JSON.parse(localStorage.getItem(LS.notes) || "{}"); }catch{ return {}; }
+}
+function saveNotes(){
+  localStorage.setItem(LS.notes, JSON.stringify(state.notes));
+}
+
+/* ---------- Risk Heuristics ---------- */
+const PATTERNS = [
+  {re: /(auth(entication)?\s*fail|wrong\s*password|mic\s*failure|eapol\s*fail|handshake\s*fail)/i, sev:"warn",
+    title:"Kimlik doğrulama hataları", hint:"Parola denemeleri / uyumsuz istemci / brute-force belirtisi olabilir."},
+  {re: /(deauth|de-auth|disassoc|dis-assoc|reason\s*code\s*(?:7|8|4))/i, sev:"warn",
+    title:"Sık kopma / deauth olayları", hint:"Parazit veya deauth saldırısı belirtisi olabilir."},
+  {re: /(wps\s*(?:pin)?\s*(?:fail|attack|attempt)|brute\s*force\s*wps)/i, sev:"bad",
+    title:"WPS riski", hint:"WPS kapatılması güçlü şekilde önerilir."},
+  {re: /(rogue\s*ap|evil\s*twin|ssid\s*spoof)/i, sev:"bad",
+    title:"Rogue AP / Evil Twin şüphesi", hint:"Aynı SSID ile sahte AP olabilir. WPA3 + auto-join kapat."},
+  {re: /(arp\s*spoof|duplicate\s*ip|ip\s*conflict)/i, sev:"bad",
+    title:"IP/ARP anomali", hint:"ARP spoof / IP çakışması olabilir."},
+  {re: /(dns.*(poison|hijack)|cache\s*poison)/i, sev:"bad",
+    title:"DNS manipülasyonu şüphesi", hint:"DNS ayarlarını sabitle, HTTPS uyarılarını ciddiye al."},
+  {re: /(port\s*scan|scan\s*detected|syn\s*flood|dos|ddos)/i, sev:"warn",
+    title:"Tarama / DoS belirtisi", hint:"LAN içinden veya WAN’dan anomali olabilir."},
+  {re: /(pmf|802\.11w|management\s*frame\s*protection)/i, sev:"info",
+    title:"PMF (802.11w) bilgisi", hint:"Mümkünse PMF/802.11w aktif tut."}
+];
+
+function sevScore(sev){ return ({good:0, info:1, warn:3, bad:6}[sev] ?? 1); }
+
+function bandFor(score){
+  if(score < 10) return {sev:"good", label:"Düşük"};
+  if(score < 25) return {sev:"info", label:"Orta-Düşük"};
+  if(score < 55) return {sev:"warn", label:"Orta-Yüksek"};
+  return {sev:"bad", label:"Yüksek"};
+}
+
+function pushEvent(sev, title, detail){
+  state.events.push({ts: nowStamp(), sev, title, detail});
+}
+
+function analyze(){
+  state.events = [];
+
+  const devs = state.devices;
+  const macSet = new Set(devs.map(d=>d.mac).filter(m=>m && m!=="—"));
+
+  // baseline compare (MAC)
+  const baseSet = new Set((state.baseline||[]).map(b=>b.mac).filter(Boolean));
+  let newCount = 0;
+
+  for(const d of devs){
+    d.isAllowed = (d.mac && d.mac!=="—") ? state.allow.includes(d.mac) : false;
+    d.isNew = false;
+    d.status = "info";
+
+    // unknown heuristic
+    const isUnknown = (d.hostname==="—" || /unknown/i.test(d.hostname) || !d.vendor);
+    if(isUnknown && !d.isAllowed){
+      d.status = "warn";
+      d.note = d.note || "Tanımsız cihaz bilgisi (hostname/vendor eksik).";
+    }
+
+    // baseline new
+    if(d.mac && d.mac!=="—" && baseSet.size){
+      if(!baseSet.has(d.mac)){
+        d.isNew = true;
+        if(!d.isAllowed){
+          d.status = (d.status==="bad" ? "bad" : "warn");
+          d.note = d.note || "Baseline’e göre yeni cihaz.";
+        }
+        newCount++;
+      }
+    }
+  }
+
+  // log match counts
+  const counts = new Map();
+  const sevCounts = {good:0, info:0, warn:0, bad:0};
+
+  for(const line of state.logLines){
+    for(const p of PATTERNS){
+      if(p.re.test(line)){
+        counts.set(p.title, (counts.get(p.title)||0)+1);
+
+        // find MAC in line
+        const macMatch = line.match(/([0-9a-f]{2}[:\-]){5}[0-9a-f]{2}/i);
+        const mac = macMatch ? normMac(macMatch[0]) : "";
+
+        if(mac && macSet.has(mac)){
+          const d = devs.find(x=>x.mac===mac);
+          if(d && !d.isAllowed){
+            d.riskTags = unique([...(d.riskTags||[]), p.title]);
+            d.status = worstSev(d.status, p.sev);
+          }
+        }
+      }
+    }
+  }
+
+  for(const [title, n] of counts.entries()){
+    const p = PATTERNS.find(x=>x.title===title);
+    pushEvent(p?.sev || "info", title, `${n} eşleşme. ${p?.hint || ""}`);
+  }
+
+  // Count event sev
+  for(const e of state.events){
+    sevCounts[e.sev] = (sevCounts[e.sev]||0) + 1;
+  }
+
+  // Score
+  let score = 0;
+  for(const e of state.events) score += sevScore(e.sev);
+  // new devices add mild score (unless allowlisted)
+  const realNew = devs.filter(d=>d.isNew && !d.isAllowed).length;
+  score += Math.min(12, realNew * 2);
+  // many auth fails amplify slightly
+  const authN = counts.get("Kimlik doğrulama hataları") || 0;
+  if(authN > 20) score += 10;
+  if(authN > 60) score += 15;
+
+  score = Math.min(100, score);
+
+  const band = bandFor(score);
+  state.lastRisk = score;
+  state.lastBand = band;
+
+  // KPIs
+  $("#kpiRisk").textContent = String(score);
+  $("#kpiRiskHint").textContent = band.label;
+  $("#kpiDevices").textContent = String(devs.length);
+  $("#kpiEvents").textContent = String(state.events.length);
+  $("#kpiNew").textContent = String(baseSet.size ? realNew : 0);
+  $("#kpiNewHint").textContent = baseSet.size ? "Baseline’e göre" : "Baseline yok";
+
+  $("#kpiDevicesHint").textContent = baseSet.size ? `Baseline: ${baseSet.size}` : "Envanter";
+  $("#kpiEventsHint").textContent = state.logLines.length ? "Log eşleşmesi" : "Log yok";
+
+  $("#lastRun").textContent = "Analiz: " + nowStamp();
+
+  // side
+  setStatus(band.sev, `Analiz tamam — Risk: ${band.label} (${score})`);
+  $("#riskPill").className = "pill";
+  $("#riskDot").className = "dot " + band.sev;
+  $("#riskLabel").textContent = band.label;
+  $("#sevCounts").textContent = `${sevCounts.info||0} / ${sevCounts.warn||0} / ${sevCounts.bad||0}`;
+  $("#sparkHint").textContent = `${state.logLines.length} satır`;
+
+  updateSidebarHints();
+
+  // charts
+  drawGauge($("#cGauge"), score, band);
+  drawBars($("#cBars"), sevCounts);
+  drawSpark($("#cSpark"), state.logLines);
+
+  render();
+}
+
+function worstSev(a,b){
+  const rank = {good:0, info:1, warn:2, bad:3};
+  return (rank[b] > rank[a]) ? b : a;
+}
+function unique(arr){ return Array.from(new Set(arr)); }
+
+/* ---------- Rendering ---------- */
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function render(){
+  const q = ($("#q").value||"").toLowerCase().trim();
+
+  // devices table
+  const tbody = $("#tblDevices tbody");
+  tbody.innerHTML = "";
+
+  const devs = state.devices.filter(d=>{
+    if(!q) return true;
+    const hay = `${d.hostname} ${d.ip} ${d.mac} ${d.vendor} ${d.note} ${(d.riskTags||[]).join(" ")}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  for(const d of devs){
+    const statusLabel = d.isAllowed ? "Allowlist" : (d.status==="bad" ? "Kritik" : d.status==="warn" ? "Şüpheli" : "Normal");
+    const sev = d.isAllowed ? "good" : d.status;
+    const newMark = d.isNew && !d.isAllowed ? " • NEW" : "";
+    const tags = (d.riskTags||[]).slice(0,2).join(", ");
+    const note = d.note || (tags ? `Risk: ${tags}` : "");
+    const tr = document.createElement("tr");
+    tr.style.cursor = "pointer";
+    tr.innerHTML = `
+      <td>${esc(d.hostname)}</td>
+      <td class="mono">${esc(d.ip)}</td>
+      <td class="mono">${esc(d.mac)}</td>
+      <td><span class="sev ${sev}"><span class="dot ${sev}"></span>${statusLabel}${newMark}</span></td>
+      <td style="color:rgba(255,255,255,.70)">${esc(note)}</td>
+    `;
+    tr.addEventListener("click", ()=>openDrawer(d.mac));
+    tbody.appendChild(tr);
+  }
+  $("#invHint").textContent = `${devs.length}/${state.devices.length} görüntüleniyor`;
+
+  // alerts
+  const alerts = $("#alerts");
+  alerts.innerHTML = "";
+
+  const evs = state.events
+    .filter(e=>{
+      if(!q) return true;
+      const hay = `${e.title} ${e.detail}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .sort((a,b)=>sevScore(b.sev)-sevScore(a.sev));
+
+  if(!evs.length){
+    alerts.innerHTML = `
+      <div class="alert">
+        <div class="bar" style="background:rgba(255,255,255,.25)"></div>
+        <div>
+          <h4>Uyarı yok</h4>
+          <p>Log/DHCP yükleyip <b>Analiz Et</b> ile başlayın.</p>
+        </div>
+      </div>
+    `;
+  }else{
+    for(const e of evs){
+      alerts.insertAdjacentHTML("beforeend", `
+        <div class="alert">
+          <div class="bar" style="background:${sevColor(e.sev)}"></div>
+          <div style="width:100%">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <h4>${esc(e.title)}</h4>
+              <span class="sev ${e.sev}"><span class="dot ${e.sev}"></span>${sevName(e.sev)}</span>
+            </div>
+            <p>${esc(e.detail)}</p>
+          </div>
+        </div>
+      `);
+    }
+  }
+  $("#evtHint").textContent = `${evs.length}/${state.events.length} görüntüleniyor`;
+}
+
+/* ---------- Drawer ---------- */
+function openDrawer(mac){
+  const d = state.devices.find(x=>x.mac===mac) || null;
+  if(!d) return;
+  state.selectedMac = mac;
+
+  $("#dTitle").textContent = d.hostname !== "—" ? d.hostname : "Cihaz";
+  $("#dSubtitle").textContent = `${d.ip} • ${d.mac}`;
+
+  $("#dHost").textContent = d.hostname;
+  $("#dIp").textContent = d.ip;
+  $("#dMac").textContent = d.mac;
+  $("#dSeen").textContent = d.lastSeen;
+  $("#dVendor").textContent = d.vendor || "—";
+
+  const statusLabel = d.isAllowed ? "Allowlist" : (d.status==="bad" ? "Kritik" : d.status==="warn" ? "Şüpheli" : "Normal");
+  $("#dStatus").innerHTML = `<span class="sev ${d.isAllowed ? "good" : d.status}"><span class="dot ${d.isAllowed ? "good" : d.status}"></span>${statusLabel}</span>`;
+
+  $("#dNote").value = d.note || "";
+  renderTags(d);
+
+  $("#drawer").classList.add("open");
+}
+
+function closeDrawer(){
+  $("#drawer").classList.remove("open");
+  state.selectedMac = null;
+}
+
+function renderTags(d){
+  const box = $("#dTags");
+  box.innerHTML = "";
+  const tags = (d.riskTags||[]);
+  if(!tags.length){
+    box.innerHTML = `<span class="tag" style="opacity:.7">Tag yok</span>`;
+    return;
+  }
+  for(const t of tags){
+    const el = document.createElement("span");
+    el.className = "tag";
+    el.innerHTML = `${esc(t)} <span class="x" title="Sil">×</span>`;
+    el.querySelector(".x").addEventListener("click", ()=>{
+      d.riskTags = d.riskTags.filter(x=>x!==t);
+      persistDeviceNotes(d);
+      renderTags(d);
+      render();
+    });
+    box.appendChild(el);
+  }
+}
+
+function persistDeviceNotes(d){
+  const mac = d.mac;
+  if(!mac || mac==="—") return;
+  state.notes[mac] = {note: d.note || "", tags: d.riskTags || []};
+  saveNotes();
+}
+
+/* ---------- Charts (Canvas) ---------- */
+function dpRatio(c){
+  const r = window.devicePixelRatio || 1;
+  const rect = c.getBoundingClientRect();
+  c.width = Math.floor(rect.width * r);
+  c.height = Math.floor(rect.height * r);
+  return r;
+}
+
+function clearCanvas(ctx, w, h){
+  ctx.clearRect(0,0,w,h);
+}
+
+function drawGauge(canvas, score, band){
+  const r = dpRatio(canvas);
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  clearCanvas(ctx,w,h);
+
+  const cx = w*0.5, cy = h*0.62;
+  const rad = Math.min(w,h)*0.35;
+
+  // background ring
+  ctx.lineWidth = rad*0.22;
+  ctx.lineCap = "round";
+
+  const start = Math.PI * 1.05;
+  const end = Math.PI * 1.95;
+
+  ctx.strokeStyle = "rgba(255,255,255,.10)";
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, start, end);
+  ctx.stroke();
+
+  // progress
+  const t = Math.max(0, Math.min(1, score/100));
+  const progEnd = start + (end-start)*t;
+
+  ctx.strokeStyle = sevColor(band.sev);
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, start, progEnd);
+  ctx.stroke();
+
+  // text
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  ctx.font = `${Math.floor(30*r)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = "center";
+  ctx.fillText(String(score), cx, cy - rad*0.05);
+
+  ctx.fillStyle = "rgba(255,255,255,.60)";
+  ctx.font = `${Math.floor(13*r)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.fillText(`Risk: ${band.label}`, cx, cy + rad*0.30);
+
+  // mini legend
+  ctx.fillStyle = "rgba(255,255,255,.45)";
+  ctx.font = `${Math.floor(11*r)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.fillText(`0`, cx - rad*0.95, cy + rad*0.62);
+  ctx.fillText(`100`, cx + rad*0.95, cy + rad*0.62);
+}
+
+function drawBars(canvas, sevCounts){
+  const r = dpRatio(canvas);
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  clearCanvas(ctx,w,h);
+
+  const keys = ["info","warn","bad"];
+  const vals = keys.map(k=>sevCounts[k]||0);
+  const max = Math.max(1, ...vals);
+
+  const pad = 20*r;
+  const baseY = h - pad*1.2;
+  const chartH = h - pad*2.4;
+
+  const barW = (w - pad*2) / (keys.length*1.8);
+  const gap = barW * .8;
+
+  ctx.font = `${Math.floor(12*r)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = "center";
+
+  keys.forEach((k,i)=>{
+    const x = pad + i*(barW+gap) + barW/2;
+    const bh = chartH * (vals[i]/max);
+    const y = baseY - bh;
+
+    // bar
+    ctx.fillStyle = sevColor(k);
+    roundRect(ctx, x-barW/2, y, barW, bh, 10*r);
+    ctx.fill();
+
+    // label
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.fillText(sevName(k), x, baseY + 16*r);
+
+    // value
+    ctx.fillStyle = "rgba(255,255,255,.90)";
+    ctx.fillText(String(vals[i]), x, y - 10*r);
+  });
+
+  // faint grid line
+  ctx.strokeStyle = "rgba(255,255,255,.08)";
+  ctx.lineWidth = 1*r;
+  ctx.beginPath();
+  ctx.moveTo(pad, baseY);
+  ctx.lineTo(w-pad, baseY);
+  ctx.stroke();
+}
+
+function drawSpark(canvas, lines){
+  const r = dpRatio(canvas);
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  clearCanvas(ctx,w,h);
+
+  // bucket by last N chunks
+  const N = 40;
+  const buckets = new Array(N).fill(0);
+  const total = lines.length;
+
+  // simple: distribute lines into N buckets by index
+  for(let i=0;i<total;i++){
+    const b = Math.floor((i/Math.max(1,total-1))*(N-1));
+    buckets[b] += 1;
+  }
+  const max = Math.max(1, ...buckets);
+
+  const pad = 18*r;
+  const innerW = w - pad*2;
+  const innerH = h - pad*2;
+
+  // area
+  ctx.beginPath();
+  for(let i=0;i<N;i++){
+    const x = pad + (i/(N-1))*innerW;
+    const y = pad + innerH - (buckets[i]/max)*innerH;
+    if(i===0) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle = "rgba(59,130,246,.85)";
+  ctx.lineWidth = 2.2*r;
+  ctx.stroke();
+
+  // fill under line
+  ctx.lineTo(pad+innerW, pad+innerH);
+  ctx.lineTo(pad, pad+innerH);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(59,130,246,.10)";
+  ctx.fill();
+
+  // points
+  ctx.fillStyle = "rgba(255,255,255,.25)";
+  for(let i=0;i<N;i+=4){
+    const x = pad + (i/(N-1))*innerW;
+    const y = pad + innerH - (buckets[i]/max)*innerH;
+    ctx.beginPath(); ctx.arc(x,y,2.3*r,0,Math.PI*2); ctx.fill();
+  }
+
+  // axis text
+  ctx.font = `${Math.floor(12*r)}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.fillStyle = "rgba(255,255,255,.65)";
+  ctx.textAlign = "left";
+  ctx.fillText("düşük", pad, pad+12*r);
+  ctx.textAlign = "right";
+  ctx.fillText("yüksek", pad+innerW, pad+12*r);
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  const rr = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr, y);
+  ctx.arcTo(x+w, y, x+w, y+h, rr);
+  ctx.arcTo(x+w, y+h, x, y+h, rr);
+  ctx.arcTo(x, y+h, x, y, rr);
+  ctx.arcTo(x, y, x+w, y, rr);
+  ctx.closePath();
+}
+
+function sevName(sev){ return ({good:"Düşük", info:"Bilgi", warn:"Uyarı", bad:"Kritik"}[sev] || "Bilgi"); }
+function sevColor(sev){
+  return ({good:"rgba(34,197,94,.92)", info:"rgba(59,130,246,.92)", warn:"rgba(245,158,11,.92)", bad:"rgba(239,68,68,.92)"}[sev] || "rgba(255,255,255,.35)");
+}
+
+/* ---------- IO ---------- */
+function readFile(file){
+  return new Promise((res,rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=>res(String(fr.result||""));
+    fr.onerror = rej;
+    fr.readAsText(file);
+  });
+}
+
+/* ---------- Buttons ---------- */
+$("#fileDhcp").addEventListener("change", async (e)=>{
+  const f = e.target.files?.[0];
+  if(!f) return;
+  loadDhcpText(await readFile(f));
+});
+$("#fileLog").addEventListener("change", async (e)=>{
+  const f = e.target.files?.[0];
+  if(!f) return;
+  const txt = await readFile(f);
+  $("#logPaste").value = txt;
+  loadLogText(txt);
+});
+$("#logPaste").addEventListener("input", ()=>{
+  loadLogText($("#logPaste").value || "");
+});
+
+$("#btnAnalyze").addEventListener("click", ()=>{
+  if(!state.devices.length && !state.logLines.length){
+    setStatus("info","Önce DHCP veya log verisi yükle.");
+    return;
+  }
+  analyze();
+});
+
+$("#q").addEventListener("input", render);
+
+$("#btnReset").addEventListener("click", ()=>{
+  state.devices = [];
+  state.events = [];
+  state.logLines = [];
+  state.lastRisk = 0;
+  state.lastBand = {sev:"info", label:"—"};
+  $("#fileDhcp").value = "";
+  $("#fileLog").value = "";
+  $("#logPaste").value = "";
+  $("#q").value = "";
+
+  $("#kpiRisk").textContent = "0";
+  $("#kpiRiskHint").textContent = "Düşük";
+  $("#kpiDevices").textContent = "0";
+  $("#kpiEvents").textContent = "0";
+  $("#kpiNew").textContent = "0";
+  $("#dhcpHint").textContent = "0 kayıt";
+  $("#logHint").textContent = "0 satır";
+  $("#ioHint").textContent = "—";
+  $("#lastRun").textContent = "—";
+  $("#sevCounts").textContent = "—";
+  $("#sparkHint").textContent = "—";
+
+  setStatus("info","Hazır");
+  $("#riskDot").className = "dot info";
+  $("#riskLabel").textContent = "—";
+  drawGauge($("#cGauge"), 0, {sev:"info", label:"—"});
+  drawBars($("#cBars"), {info:0,warn:0,bad:0});
+  drawSpark($("#cSpark"), []);
+  updateSidebarHints();
+  render();
+});
+
+$("#btnExport").addEventListener("click", ()=>{
+  const out = {
+    exportedAt: new Date().toISOString(),
+    risk: state.lastRisk,
+    band: state.lastBand,
+    counts: {devices: state.devices.length, events: state.events.length, logLines: state.logLines.length},
+    baselineSize: (state.baseline||[]).length,
+    allowlistSize: (state.allow||[]).length,
+    devices: state.devices,
+    events: state.events
+  };
+  const blob = new Blob([JSON.stringify(out,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "hacker-safety-ad-pro-report.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("#btnDemo").addEventListener("click", ()=>{
+  const demoDhcp = `hostname;ip;mac;lastSeen;vendor
+Yunus-PC;192.168.1.10;AA:BB:CC:11:22:33;2026-01-30 20:11;Intel
+Phone;192.168.1.15;10:20:30:40:50:60;2026-01-30 20:12;Samsung
+Unknown;192.168.1.99;DE:AD:BE:EF:CA:FE;2026-01-30 20:13;
+TV;192.168.1.18;44:55:66:77:88:99;2026-01-30 20:13;LG`;
+  loadDhcpText(demoDhcp);
+
+  const demoLog = `
+Jan 30 20:10:01 hostapd: wlan0: STA DE:AD:BE:EF:CA:FE IEEE 802.11: authenticated
+Jan 30 20:10:05 hostapd: wlan0: STA DE:AD:BE:EF:CA:FE WPA: pairwise key handshake completed
+Jan 30 20:11:10 router: auth fail for client 10:20:30:40:50:60 (wrong password)
+Jan 30 20:12:02 hostapd: wlan0: deauth from AA:BB:CC:11:22:33 reason=7
+Jan 30 20:12:03 hostapd: wlan0: deauth from AA:BB:CC:11:22:33 reason=7
+Jan 30 20:12:08 router: WPS PIN attempt failed for client DE:AD:BE:EF:CA:FE
+Jan 30 20:12:40 router: ARP spoof detected - duplicate IP 192.168.1.10
+`.trim();
+  $("#logPaste").value = demoLog;
+  loadLogText(demoLog);
+  setStatus("info","Demo yüklendi. Analiz Et’e bas.");
+});
+
+$("#btnSaveBaseline").addEventListener("click", ()=>{
+  if(!state.devices.length){
+    setStatus("info","Baseline için önce DHCP cihaz listesi yükle.");
+    return;
+  }
+  // store only minimal identity fields
+  const base = state.devices
+    .filter(d=>d.mac && d.mac!=="—")
+    .map(d=>({mac:d.mac, hostname:d.hostname, vendor:d.vendor||""}));
+  saveBaseline(base);
+  setStatus("good", `Baseline kaydedildi (${base.length} cihaz).`);
+});
+
+$("#btnClearBaseline").addEventListener("click", ()=>{
+  clearBaseline();
+  setStatus("info","Baseline silindi.");
+});
+
+$("#dClose").addEventListener("click", closeDrawer);
+
+$("#dNote").addEventListener("input", ()=>{
+  const mac = state.selectedMac;
+  const d = state.devices.find(x=>x.mac===mac);
+  if(!d) return;
+  d.note = $("#dNote").value || "";
+  persistDeviceNotes(d);
+  render();
+});
+
+$("#btnAllow").addEventListener("click", ()=>{
+  const mac = state.selectedMac;
+  if(!mac || mac==="—") return;
+  if(!state.allow.includes(mac)){
+    state.allow.push(mac);
+    saveAllowlist(state.allow);
+    setStatus("good","Allowlist güncellendi.");
+  }
+  const d = state.devices.find(x=>x.mac===mac);
+  if(d){ d.isAllowed = true; d.status = "info"; }
+  render();
+  openDrawer(mac);
+});
+
+$("#btnUnallow").addEventListener("click", ()=>{
+  const mac = state.selectedMac;
+  if(!mac || mac==="—") return;
+  state.allow = state.allow.filter(x=>x!==mac);
+  saveAllowlist(state.allow);
+  setStatus("info","Allowlist güncellendi.");
+  const d = state.devices.find(x=>x.mac===mac);
+  if(d){ d.isAllowed = false; }
+  render();
+  openDrawer(mac);
+});
+
+/* ---------- Nav clicks (soft) ---------- */
+$("#navDashboard").addEventListener("click", ()=>window.scrollTo({top:0, behavior:"smooth"}));
+$("#navData").addEventListener("click", ()=>{
+  const y = document.querySelectorAll("section.card")[1]?.offsetTop || 0;
+  window.scrollTo({top:y-10, behavior:"smooth"});
+});
+$("#navBaseline").addEventListener("click", ()=>{
+  const y = document.querySelectorAll("section.card")[0]?.offsetTop || 0;
+  window.scrollTo({top:y-10, behavior:"smooth"});
+});
+$("#navTips").addEventListener("click", ()=>{
+  const cards = document.querySelectorAll("section.card");
+  const last = cards[cards.length-1];
+  const y = last?.offsetTop || 0;
+  window.scrollTo({top:y-10, behavior:"smooth"});
+});
+
+/* ---------- Init ---------- */
+function init(){
+  setPillBaseline();
+  $("#lastRun").textContent = "—";
+  $("#stamp").textContent = "—";
+  $("#dataHint").textContent = "0";
+  $("#ioHint").textContent = "—";
+
+  drawGauge($("#cGauge"), 0, {sev:"info", label:"—"});
+  drawBars($("#cBars"), {info:0,warn:0,bad:0});
+  drawSpark($("#cSpark"), []);
+
+  setStatus("info","Hazır — veri yükleyin (DHCP + log).");
+  updateSidebarHints();
+  render();
+}
+init();
+</script>
+</body>
+</html>
